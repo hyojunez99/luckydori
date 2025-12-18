@@ -1,25 +1,84 @@
-import logo from './logo.svg';
-import './App.css';
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Layout from "./layout/Layout";
+import MainPage from "./pages/MainPage";
+import CartPage from "./pages/CartPage";
+import CategoryPage from "./pages/CategoryPage";
+import "./assets/scss/global.scss";
+import { useState } from "react";
 
-function App() {
+const App = () => {
+  const [cartItems, setCartItems] = useState([]);
+  /**
+   *  장바구니 목록
+   *  1. 해당 아이템이 있는지 없는지 체크
+   *  없으면 -> 리스트 추가
+   *  있으면 -> 추가되어 있는 리스트의 수량 증가
+   */
+  const handleAddCart = (product) => {
+    // 카드 목록에 아이템 유무 없는지 체크 : find
+    const existItem = cartItems.find((item) => {
+      return item.id === product.id;
+    });
+    if (existItem) {
+      // 수량 증가 : map
+      const items = cartItems.map((cart) => {
+        return cart.id === product.id
+          ? { ...cart, quantity: cart.quantity + 1 }
+          : cart;
+      });
+      setCartItems(items);
+    } else {
+      // cartItems에 추가
+      const items = [...cartItems, { ...product, quantity: 1 }];
+      setCartItems(items);
+    }
+  };
+  const handleUpdateQuantity = (id, type) => {
+    const update = cartItems.map((item) => {
+      if (item.id === id) {
+        if (type === "plus") {
+          // 수량 증가
+          return { ...item, quantity: item.quantity + 1 };
+        } else if (type === "minus" && item.quantity > 1) {
+          // 수량 감소
+          return { ...item, quantity: item.quantity - 1 };
+        }
+      }
+      return item;
+    });
+
+    setCartItems(update);
+  };
+  const handleCartDelete = (id) => {
+    // id를 제외한 새로운 배열이 만들어지면 됨
+    const items = cartItems.filter((item) => {
+      return item.id !== id;
+    });
+    setCartItems(items);
+  };
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<MainPage onAdd={handleAddCart} />} />
+          <Route
+            path="/cart"
+            element={
+              <CartPage
+                cartItems={cartItems}
+                onUpdate={handleUpdateQuantity}
+                onDelete={handleCartDelete}
+              />
+            }
+          />
+          <Route
+            path="/category/:categoryName"
+            element={<CategoryPage onAdd={handleAddCart} />}
+          />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
-}
+};
 
 export default App;
